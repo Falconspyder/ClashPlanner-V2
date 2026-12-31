@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ForgeLab — Strategy Simulator</title><link rel="stylesheet" href="/styles.css"><script defer src="/app.js"></script></head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">F</div><div><strong>ForgeLab</strong><small>Strategy simulator</small></div></div>
+  <nav aria-label="Workspace">
+    <button class="nav active" data-tab="overview">Overview</button>
+    <button class="nav" data-tab="learning">Learning engine</button>
+    <button class="nav" data-tab="settings">Simulation settings</button>
+    <button class="nav" data-tab="companion">Resource companion</button>
+    <button class="nav" data-tab="history">History</button>
+  </nav>
+  <div class="side-note"><div class="pulse"></div><div>Local sandbox<small>No game connection</small></div></div>
+</aside>
+<main>
+  <header><div><div class="eyebrow">FORGELAB V2</div><h1 id="pageTitle">Operations dashboard</h1></div><div class="status" id="status"><span class="dot"></span><span id="statusText">Paused</span></div></header>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <section id="overview" class="tab">
+    <div class="controls panel">
+      <div class="control-head"><strong>Autonomous simulation</strong><small>Original synthetic sectors and resources</small></div>
+      <label class="control-field">Episodes<input id="episodes" type="number" min="1" max="10000" value="250"></label>
+      <label class="control-field">Speed<select id="rate"><option value="1">1/s</option><option value="2">2/s</option><option value="5" selected>5/s</option><option value="10">10/s</option><option value="20">20/s</option></select></label>
+      <button class="primary" id="start">Start run</button><button class="secondary" id="pause">Pause</button><button class="secondary" id="step">Step</button>
+    </div>
+    <div class="metrics">
+      <article class="metric panel"><div class="metric-label"><i class="resource ore"></i> Ore balance</div><strong id="ore">—</strong><div class="meter"><div id="oreBar"></div></div></article>
+      <article class="metric panel"><div class="metric-label"><i class="resource energy"></i> Energy balance</div><strong id="energy">—</strong><div class="meter blue"><div id="energyBar"></div></div></article>
+      <article class="metric panel"><div class="metric-label">Active crews</div><strong id="crews">—</strong><small id="crewNote">6 available</small></article>
+      <article class="metric panel"><div class="metric-label">Barriers upgraded</div><strong id="barriers">—</strong><small id="barrierNote">Simulation only</small></article>
+    </div>
+    <div class="two-up">
+      <article class="panel map-panel"><div class="panel-head"><div><h2>Sector analysis</h2><small id="mapSub">Run one episode to generate a synthetic sector.</small></div><div class="legend"><span><i class="hazard"></i> Hazard</span><span><i class="cache"></i> Cache</span></div></div>
+      <canvas id="sectorMap" aria-label="Fictional sector schematic"></canvas><div class="map-footer" id="mapFooter">Awaiting simulation data</div></article>
+      <article class="panel latest"><h2>Latest outcome</h2><div id="outcomeEmpty" class="empty">No episodes yet. Start a run to see results.</div><div id="outcome" hidden><div class="strategy" id="strategy">—</div><div id="decision" class="muted"></div>
+      <div class="outcome-grid"><div><small>Recovered ore</small><strong id="gainOre">—</strong></div><div><small>Recovered energy</small><strong id="gainEnergy">—</strong></div><div><small>Collected fraction</small><strong id="fraction">—</strong></div><div><small>Simulated duration</small><strong id="duration">—</strong></div><div><small>Weighted yield/min</small><strong id="reward">—</strong></div><div><small>Barriers added</small><strong id="wallGain">—</strong></div></div></div></article>
+    </div>
+    <div class="two-up lower">
+      <article class="panel chart-panel"><div class="panel-head"><div><h2>Yield over time</h2><small id="chartNote">Weighted simulated resource yield per minute</small></div><strong id="avgReward">—</strong></div><canvas id="yieldChart" aria-label="Last 50 simulated episode outcomes"></canvas><div class="chart-foot"><span id="episodeCount">0 episodes</span><span id="clock">0 simulated min</span></div></article>
+      <article class="panel"><div class="panel-head"><div><h2>Crew allocation</h2><small id="crewSub">One crew stays available for barriers</small></div></div><div id="crewList" class="crew-list"></div></article>
+    </div>
+  </section>
+  <section id="learning" class="tab" hidden>
+    <div class="panel feature"><div class="panel-head"><div><h2>Contextual learning</h2><small>Learn strategy corrections from fictional episode outcomes.</small></div><strong class="tag" id="learningMode">Enabled</strong></div><p>Each context combines threat intensity and edge accessibility. Strategies start with a heuristic estimate; observed returns update a small local model. This is contextual bandit learning, not a neural network or a prediction of real combat.</p><div class="summary-strip"><div><small>Observations</small><strong id="observations">0</strong></div><div><small>Learned contexts</small><strong id="contexts">0</strong></div><div><small>Exploration rate</small><strong id="exploreRate">18%</strong></div></div></div>
+    <div class="panel"><h2>Latest candidate analysis</h2><div class="table-wrap"><table><thead><tr><th>Sector</th><th>Risk</th><th>Edge share</th><th>Recommended strategy</th><th>Estimated yield/min</th></tr></thead><tbody id="candidateRows"></tbody></table></div></div>
+    <div class="panel"><h2>Learned strategy adjustments</h2><div class="table-wrap"><table><thead><tr><th>Context</th><th>Strategy</th><th>Samples</th><th>Mean correction</th></tr></thead><tbody id="modelRows"></tbody></table></div><div class="muted">Negative corrections indicate that observed results were worse than the heuristic; positive values indicate better observed results.</div></div>
+  </section>
+  <section id="settings" class="tab" hidden>
+    <div class="panel"><h2>Simulation configuration</h2><p class="muted">Pause your run before changing parameters. These values apply only inside the fictional simulation.</p>
+    <form id="settingsForm" class="form-grid">
+      <label>Ore importance<input name="ore_weight" type="number" min="0" max="10" step=".1" required></label>
+      <label>Energy importance<input name="energy_weight" type="number" min="0" max="10" step=".1" required></label>
+      <label>Ore reserve<input name="ore_reserve" type="number" min="0" required></label>
+      <label>Energy reserve<input name="energy_reserve" type="number" min="0" required></label>
+      <label>Busy crew target (max 5)<input name="crew_target" type="number" min="0" max="5" required></label>
+      <label>Cost per barrier<input name="barrier_cost" type="number" min="1" required></label>
+      <label>Total barrier target<input name="max_barriers" type="number" min="0" max="500" required></label>
+      <label>Barriers per cycle<input name="barriers_per_cycle" type="number" min="0" max="100" required></label>
+      <label>Storage capacity per resource<input name="storage_cap" type="number" min="1000000" required></label>
+      <label>Exploration probability (0–1)<input name="exploration" type="number" min="0" max="1" step=".01" required></label>
+      <label class="check"><input type="checkbox" name="learning">Update model after each episode</label>
+      <div class="form-actions"><button class="primary" type="submit">Save settings</button></div>
+    </form></div>
+    <div class="panel reset-panel"><div><h2>Reset entire simulation</h2><p class="muted">Clears outcomes and learned model; retains settings.</p></div><label>Random seed<input id="seed" type="number" min="0" max="2147483647" value="42"></label><button id="reset" class="danger">Reset simulation</button></div>
+  </section>
+  <section id="companion" class="tab" hidden>
+    <div class="panel"><h2>Read-only resource companion</h2><p class="muted">Import a screenshot for your own reference and enter values manually. It is never uploaded, analyzed by the simulator, or used to control any game.</p>
+      <label class="filebox" for="screenshot">Choose a screenshot<input id="screenshot" type="file" accept="image/*"></label><div id="previewHolder" hidden><img id="preview" alt="Your locally selected screenshot"><button class="secondary" id="clearShot">Remove image</button></div>
+    </div>
+    <div class="panel"><h2>Manual wall budget</h2><p class="muted">Example values are fictional. Enter verified resources and actual upgrade cost.</p>
+      <form id="budgetForm" class="form-grid">
+        <label>Gold<input type="number" name="gold" min="0" value="13000000" required></label><label>Elixir<input type="number" name="elixir" min="0" value="10000000" required></label>
+        <label>Gold reserve<input type="number" name="gold_reserve" min="0" value="2000000" required></label><label>Elixir reserve<input type="number" name="elixir_reserve" min="0" value="1000000" required></label>
+        <label>Wall upgrade cost<input type="number" name="wall_cost" min="1" value="2000000" required></label><label>Eligible walls remaining<input type="number" name="walls" min="0" value="100" required></label>
+        <label>Total builders<input type="number" name="total" min="1" value="6" required></label><label>Busy builders<input type="number" name="busy" min="0" value="4" required></label>
+        <label>Target busy builders<input type="number" name="target" min="0" value="5" required></label><label class="check"><input type="checkbox" name="elixir_allowed" checked>Walls accept elixir</label>
+        <div><button class="primary" type="submit">Calculate budget</button></div>
+      </form>
+      <div class="summary-strip" id="budgetResult" hidden><div><small>Wall upgrades</small><strong id="budgetWalls">—</strong></div><div><small>Additional builder assignments</small><strong id="budgetBuilders">—</strong></div><div><small>Balance after wall upgrades</small><strong id="budgetBalance">—</strong></div></div>
+    </div>
+  </section>
+  <section id="history" class="tab" hidden>
+    <div class="panel"><div class="panel-head"><div><h2>Simulation history</h2><small>Most recent 250 episodes; CSV includes all saved outcomes.</small></div><a href="/api/export.csv" class="primary link" download>Export CSV</a></div>
+    <div class="table-wrap"><table><thead><tr><th>Episode</th><th>Strategy</th><th>Ore</th><th>Energy</th><th>Yield/min</th><th>Barriers</th></tr></thead><tbody id="historyRows"></tbody></table></div></div>
+  </section>
+</main>
+</div>
+</body>
+</html>
